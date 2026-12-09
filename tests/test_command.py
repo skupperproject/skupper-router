@@ -18,8 +18,10 @@
 #
 
 import argparse
+import os
 import sys
 from itertools import combinations
+from unittest.mock import patch
 
 from skupper_router_internal.tools.command import (main,
                                                    UsageError,
@@ -128,6 +130,50 @@ class TestParseArgsSkmanage(unittest.TestCase):
         argv = "-r r1 QUERY arg1=val1 --type some other=argument --name the_name -b 127.0.0.1:5672"
         opts, args = self.parser.parse_known_args(argv.split())
         self.assertEqual(["QUERY", "arg1=val1", "other=argument"], args)
+
+
+class TestConnectionOptions(unittest.TestCase):
+    environment = {
+        "SKUPPER_ROUTER_BUS": "amqps://router.example:5671",
+        "SKUPPER_ROUTER_SSL_CERTIFICATE": "/certs/tls.crt",
+        "SKUPPER_ROUTER_SSL_KEY": "/certs/tls.key",
+        "SKUPPER_ROUTER_SSL_TRUSTFILE": "/certs/ca.crt",
+    }
+
+    def parse_connection_options(self, argv):
+        skmanage_options, _ = _skmanage_parser(operations=[]).parse_known_args(argv)
+        return {
+            "skstat": parse_args_skstat(FBM, argv=argv),
+            "skmanage": skmanage_options,
+        }
+
+    def test_connection_options_default_to_environment(self):
+        with patch.dict(os.environ, self.environment, clear=True):
+            options_by_tool = self.parse_connection_options([])
+
+        for tool, options in options_by_tool.items():
+            with self.subTest(tool=tool):
+                self.assertEqual(self.environment["SKUPPER_ROUTER_BUS"], options.bus)
+                self.assertEqual(self.environment["SKUPPER_ROUTER_SSL_CERTIFICATE"], options.ssl_certificate)
+                self.assertEqual(self.environment["SKUPPER_ROUTER_SSL_KEY"], options.ssl_key)
+                self.assertEqual(self.environment["SKUPPER_ROUTER_SSL_TRUSTFILE"], options.ssl_trustfile)
+
+    def test_connection_options_override_environment(self):
+        command_line = [
+            "--bus", "amqp://command-line.example:5672",
+            "--ssl-certificate", "/override/tls.crt",
+            "--ssl-key", "/override/tls.key",
+            "--ssl-trustfile", "/override/ca.crt",
+        ]
+        with patch.dict(os.environ, self.environment, clear=True):
+            options_by_tool = self.parse_connection_options(command_line)
+
+        for tool, options in options_by_tool.items():
+            with self.subTest(tool=tool):
+                self.assertEqual("amqp://command-line.example:5672", options.bus)
+                self.assertEqual("/override/tls.crt", options.ssl_certificate)
+                self.assertEqual("/override/tls.key", options.ssl_key)
+                self.assertEqual("/override/ca.crt", options.ssl_trustfile)
 
 
 class TestMain(unittest.TestCase):
