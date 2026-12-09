@@ -94,16 +94,18 @@ def _custom_optional_arguments_parser(*args, **kwargs):
 
 def add_connection_options(parser):
     group = parser.add_argument_group('Connection Options')
-    group.add_argument("-b", "--bus", default="0.0.0.0",
-                       metavar="URL", help="URL of the messaging bus to connect to default %(default)s")
+    group.add_argument("-b", "--bus", default=os.environ.get("SKUPPER_ROUTER_BUS", "0.0.0.0"),
+                       metavar="URL", help="Bus URL ($SKUPPER_ROUTER_BUS; default 0.0.0.0)")
     group.add_argument("-t", "--timeout", type=float, default=5, metavar="SECS",
                        help="Maximum time to wait for connection in seconds default %(default)s")
     group.add_argument("--ssl-certificate", metavar="CERT",
-                       help="Client SSL certificate (PEM Format)")
-    group.add_argument("--ssl-key", metavar="KEY",
-                       help="Client SSL private key (PEM Format)")
+                       default=os.environ.get("SKUPPER_ROUTER_SSL_CERTIFICATE"),
+                       help="Client cert (PEM): $SKUPPER_ROUTER_SSL_CERTIFICATE")
+    group.add_argument("--ssl-key", metavar="KEY", default=os.environ.get("SKUPPER_ROUTER_SSL_KEY"),
+                       help="Client key (PEM): $SKUPPER_ROUTER_SSL_KEY")
     group.add_argument("--ssl-trustfile", metavar="TRUSTED-CA-DB",
-                       help="Trusted Certificate Authority Database file (PEM Format)")
+                       default=os.environ.get("SKUPPER_ROUTER_SSL_TRUSTFILE"),
+                       help="Trusted CA DB (PEM): $SKUPPER_ROUTER_SSL_TRUSTFILE")
     group.add_argument("--ssl-password", metavar="PASSWORD",
                        help="Certificate password, will be prompted if not specified.")
     # Use the --ssl-password-file option to avoid having the --ssl-password in history or scripts.
