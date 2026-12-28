@@ -93,7 +93,12 @@ int qd_bitmask_set_bit(qd_bitmask_t *b, int bitnum)
     }
 
     b->array[MASK_INDEX(bitnum)] |= MASK_ONEHOT(bitnum);
-    if (b->first_set > bitnum || b->first_set < 0)
+
+    //
+    // If first_set is FIRST_UNKNOWN there may be lower bits still set: leave it unknown so that
+    // qd_bitmask_first_set() searches for it.
+    //
+    if (b->first_set == FIRST_NONE || b->first_set > bitnum)
         b->first_set = bitnum;
 
     return old_value;
