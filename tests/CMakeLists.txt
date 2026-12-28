@@ -38,6 +38,7 @@ set(unit_test_SOURCES
     proton_utils_tests.c
     alloc_test.c
     hash_test.c
+    bitmask_test.c
     thread_test.c
     platform_test.c
     static_assert_test.c
